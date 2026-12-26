@@ -11,6 +11,7 @@ let L='lt',S={marks:[],date:'',how:'phone'},part='engine';
 try{L=localStorage.lang||L;S={...S,...JSON.parse(sessionStorage.autorokis||'{}')}}catch{}
 if(!T[L])L='lt';
 if(!Array.isArray(S.marks))S.marks=[];if(!T[L].c[S.how])S.how='phone';if(!S.form||typeof S.form!=='object')S.form={};
+if(/[^\d+()\s-]/.test(S.form.reach||''))delete S.form.reach;
 // Lithuanian public holidays: the page must not promise that the garage is open.
 const holiday=d=>{const y=d.getFullYear(),a=y%19,b=y/100|0,c=y%100,h=(19*a+b-(b/4|0)-((b-((b+8)/25|0)+1)/3|0)+15)%30,l=(32+2*(b%4)+2*(c/4|0)-h-c%4)%7,m=(a+11*h+22*l)/451|0,n=h+l-7*m+114,monday=new Date(y,(n/31|0)-1,n%31+2);
  return d.toDateString()===monday.toDateString()||['1-1','2-16','3-11','5-1','6-24','7-6','8-15','11-1','11-2','12-24','12-25','12-26'].includes(d.getMonth()+1+'-'+d.getDate())};
@@ -28,8 +29,8 @@ $('main').insertAdjacentHTML('beforeend',`<section class="reach" id="forma"><div
 <label class="tick"><input type="checkbox" id="want"><span data-t="want"></span></label>
 <div><label for="msg" id="msgL"></label><textarea id="msg" name="message" rows="3" aria-describedby="err"></textarea></div>
 <div class="pair"><div><label for="car" data-t="car"></label><input id="car" name="car" autocomplete="off" data-h="carP" required aria-describedby="err"></div><div><label for="who" data-t="who"></label><input id="who" name="name" autocomplete="name" required aria-describedby="err"></div></div>
+<div><label for="reach" data-t="num"></label><input id="reach" name="phone" type="tel" autocomplete="tel" required aria-describedby="err"></div>
 <fieldset><legend data-t="how"></legend><div class="opts" id="how"></div></fieldset>
-<div><label for="reach" id="reachL"></label><input id="reach" name="contact" spellcheck="false" required aria-describedby="err"></div>
 <p class="err" id="err" role="alert"></p><button class="btn" data-t="send"></button></form><div class="done" id="done" tabindex="-1" hidden></div></div></div></section>`);
 $('footer').innerHTML=`<div class="wrap"><div id="kontaktai"><h2 data-t="cont"></h2><div class="ways">
 <a class="big" href="${tel}">${icon('phone')}<span><small data-t="phoneL"></small>+370 632 90555</span></a>
@@ -62,8 +63,7 @@ function mark(id,on){S.marks=S.marks.filter(m=>m!==id);if(on)S.marks.push(id);sa
 const name=id=>{const t=T[L],[a,b]=id.split(':');return id==='want'?t.want:id==='failed'?t.failed:id==='remind'?t.remind(long(parse(S.date))):b==='s'?t.s[a][0]:t.p[a][0]+': '+(/^I /.test(t.p[a][b])?t.p[a][b]:t.p[a][b][0].toLowerCase()+t.p[a][b].slice(1))};
 function list(){const t=T[L],some=S.marks.length>0;$('#msgL').textContent=some?t.more:t.msg;$('#msg').placeholder=some?t.moreP:t.msgP;$('#want').checked=S.marks.includes('want');$('#none').hidden=S.marks.length>0;
  $('#marks').replaceChildren(...S.marks.map(id=>{const li=el('li',name(id)),b=btn('×',null,()=>{mark(id,false);show()});b.setAttribute('aria-label',t.rm+': '+name(id));li.append(b);return li}))}
-function how(){const t=T[L].c;$('#how').replaceChildren(...Object.keys(t).map(k=>btn(t[k][0],k===S.how,()=>{if(S.how!==k){$('#reach').value='';delete S.form.reach}S.how=k;save();how();$('#how [aria-pressed=true]').focus()})));
- $('#reachL').textContent=t[S.how][1];$('#reach').type={phone:'tel',whatsapp:'tel',email:'email'}[S.how]||'text';$('#reach').autocomplete={phone:'tel',whatsapp:'tel',email:'email'}[S.how]||'off'}
+function how(){const t=T[L].c;$('#how').replaceChildren(...Object.keys(t).map(k=>btn(t[k][0],k===S.how,()=>{S.how=k;save();how();$('#how [aria-pressed=true]').focus()})));}
 function remind(){if(!$('#date'))return;const t=T[L],v=$('#date').value,d=v&&parse(v),r=d&&new Date(d.getFullYear(),d.getMonth(),d.getDate()-30),ok=r&&r>new Date();
  $('#when').textContent=ok?t.when(long(r)):'';$('#sms').textContent=ok?t.sms(long(d)).replace('..','.'):t.past;$('#remB').disabled=!ok}
 const toForm=()=>{$('#forma').scrollIntoView();$(S.marks.length?'#car':'#msg').focus({preventScroll:true})};
@@ -87,9 +87,9 @@ for(const b of all('.wantB'))b.onclick=()=>{mark('want',true);toForm()};
 $('#want').onchange=e=>mark('want',e.target.checked);
 $('#f').onsubmit=e=>{e.preventDefault();const t=T[L],v=i=>$(i).value.trim(),ok=()=>{for(const i of ['#msg','#car','#who','#reach'])$(i).removeAttribute('aria-invalid')},bad=(i,m)=>{ok();$('#err').textContent=m;$(i).setAttribute('aria-invalid','true');$(i).focus()},r=v('#reach');
  if(!S.marks.length&&!v('#msg'))return bad('#msg',t.e0);if(!v('#car'))return bad('#car',t.eC);if(!v('#who'))return bad('#who',t.e1);
- if({phone:r.replace(/\D/g,'').length<8,whatsapp:r.replace(/\D/g,'').length<8,facebook:r.length<3,email:!/^\S+@\S+\.\S+$/.test(r)}[S.how])return bad('#reach',t.c[S.how][2]);
+ if(!/^[\d+()\s-]+$/.test(r)||r.replace(/\D/g,'').length<8)return bad('#reach',t.eN);
  ok();$('#err').textContent='';const dl=el('dl');
- for(const [k,x] of [[t.car.replace('?',''),v('#car')],[t.who,v('#who')],[t.c[S.how][0],r],[t.list,S.marks.map(name)],[S.marks.length?t.more.replace(/ \(.*/,''):t.msg,v('#msg')]])if(x&&x.length){const d=el('dd');for(const y of [].concat(x))d.append(el('div',y));dl.append(el('dt',k),d)}
+ for(const [k,x] of [[t.car.replace('?',''),v('#car')],[t.who,v('#who')],[t.num,r],[t.how.replace('?',''),t.c[S.how][0]],[t.list,S.marks.map(name)],[S.marks.length?t.more.replace(/ \(.*/,''):t.msg,v('#msg')]])if(x&&x.length){const d=el('dd');for(const y of [].concat(x))d.append(el('div',y));dl.append(el('dt',k),d)}
  $('#done').replaceChildren(el('h3',t.ok),dl,el('p',t.okP),btn(t.again,null,()=>{S.marks=[];S.form={};save();$('#f').reset();$('#done').hidden=true;$('#f').hidden=false;list();show();$('#msg').focus()},'btn dark'));
  $('#f').hidden=true;$('#done').hidden=false;$('#done').focus()};
 lang(L);
