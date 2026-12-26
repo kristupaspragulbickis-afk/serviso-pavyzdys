@@ -38,7 +38,7 @@ $('footer').innerHTML=`<div class="wrap"><div id="kontaktai"><h2 data-t="cont"><
 <a href="https://wa.me/37063290555" target="_blank" rel="noopener">${icon('whatsapp')}<span>WhatsApp</span></a>
 <a href="https://www.facebook.com/autorokis" target="_blank" rel="noopener">${icon('facebook')}<span>Facebook</span></a>
 <a href="https://www.instagram.com/autorokis/" target="_blank" rel="noopener">${icon('instagram')}<span>Instagram</span></a></div>
-<div class="open"><h3>${icon('clock')}<span data-t="hours"></span></h3><table><tbody id="hours"></tbody></table></div></div><p class="fine" data-t="fine"></p></div>`;
+<div class="open"><h3>${icon('clock')}<span data-t="hours"></span></h3><table><tbody id="hours"></tbody></table></div></div><div class="end"><a class="logo" href="index.html" translate="no">AutoRokis<small data-t="tag"></small></a><div class="more">${links()}</div><p class="fine" data-t="fine"></p></div></div>`;
 
 // Screenshots of reviews, saved as photos/atsiliepimai/<name>. Add the file names here and they appear as cards.
 const shots=[];
