@@ -7,11 +7,17 @@ const icon=k=>`<svg viewBox="${I[k][0]}" aria-hidden="true"><path d="${I[k][1]}"
 // Opening hours: days (0 is Sunday), from, to, lunch.
 const H=[[[1,2,3,4,5],9,18,[12,13]],[[6],10,15],[[0]]];
 
+// The inspection reminder ("Primename, kada baigiasi apžiūra"). Write false and it disappears from every page and language.
+const reminder=true;
+// Every photo has three widths, so a phone loads only the small one.
+const pic=(k,sizes)=>{const i=el('img');i.width=1200;i.height=800;i.loading='lazy';i.decoding='async';i.alt='';i.sizes=sizes;i.srcset=`photos/${k}-480.jpg 480w,photos/${k}-800.jpg 800w,photos/${k}.jpg 1200w`;i.src=`photos/${k}.jpg`;return i};
+
 let L='lt',S={marks:[],date:'',how:'phone'},part='engine';
 try{L=localStorage.lang||L;S={...S,...JSON.parse(sessionStorage.autorokis||'{}')}}catch{}
 if(!T[L])L='lt';
 if(!Array.isArray(S.marks))S.marks=[];if(!T[L].c[S.how])S.how='phone';if(!S.form||typeof S.form!=='object')S.form={};
-if(/[^\d+()\s-]/.test(S.form.reach||''))delete S.form.reach;
+if(/[^\d+()\s.\/-]/.test(S.form.reach||''))delete S.form.reach;
+S.marks=S.marks.filter(m=>{const [a,b]=String(m).split(':');return b==='s'?T.lt.s[a]:b?T.lt.p[a]?.[b]:a==='remind'?reminder&&S.date:a==='want'||a==='failed'});
 // Lithuanian public holidays: the page must not promise that the garage is open.
 const holiday=d=>{const y=d.getFullYear(),a=y%19,b=y/100|0,c=y%100,h=(19*a+b-(b/4|0)-((b-((b+8)/25|0)+1)/3|0)+15)%30,l=(32+2*(b%4)+2*(c/4|0)-h-c%4)%7,m=(a+11*h+22*l)/451|0,n=h+l-7*m+114,monday=new Date(y,(n/31|0)-1,n%31+2);
  return d.toDateString()===monday.toDateString()||['1-1','2-16','3-11','5-1','6-24','7-6','8-15','11-1','11-2','12-24','12-25','12-26'].includes(d.getMonth()+1+'-'+d.getDate())};
@@ -23,8 +29,8 @@ const parse=v=>{const [y,m,d]=v.split('-').map(Number);return new Date(y,m-1,d)}
 const links=()=>[['index.html','home','home'],['paslaugos.html','serv','services'],['apziura.html','ta','inspection'],['#kontaktai','cont','']].map(([h,k,p])=>`<a href="${h}"${p===page?' aria-current="page"':''} data-t="${k}"></a>`).join('');
 
 $('#top').innerHTML='<a class="skip" href="#turinys" data-t="skip"></a><div class="demo"><div class="wrap" data-t="demo"></div></div>';
-$('#top').insertAdjacentHTML('afterend',`<header class="top"><div class="wrap bar"><a class="logo" href="index.html" translate="no">AutoRokis<small data-t="tag"></small></a><nav>${links()}</nav><div class="langs" role="group" aria-label="Kalba / Language / Язык"></div><a class="btn" href="${tel}"><span data-t="call"></span>&nbsp;+370 632 90555</a></div></header>`);
-$('main').insertAdjacentHTML('beforeend',`<section class="reach" id="forma"><div class="wrap contact"><div class="side"><h2 data-t="fH"></h2><p class="lead" data-t="fP"></p><img src="photos/forma.jpg" width="1200" height="1500" loading="lazy" alt=""></div><div>
+$('#top').insertAdjacentHTML('afterend',`<header class="top"><div class="wrap bar"><a class="logo" href="index.html" translate="no">AutoRokis<small data-t="tag"></small></a><nav>${links()}</nav><div class="langs" role="group" aria-label="Kalba / Language / Язык"></div><a class="fb" href="https://www.facebook.com/autorokis" target="_blank" rel="noopener" aria-label="Facebook">${icon('facebook')}</a><a class="btn" href="${tel}"><span data-t="call"></span>&nbsp;+370 632 90555</a></div></header>`);
+$('main').insertAdjacentHTML('beforeend',`<section class="reach" id="forma"><div class="wrap contact"><div class="side"><h2 data-t="fH"></h2><p class="lead" data-t="fP"></p><img src="photos/forma.jpg" srcset="photos/forma-480.jpg 480w,photos/forma-800.jpg 800w,photos/forma.jpg 1200w" sizes="(max-width:820px) 1px,40vw" width="1200" height="1500" loading="lazy" alt=""></div><div>
 <form id="f" novalidate><div class="marks"><b data-t="list"></b><ul id="marks"></ul><p id="none" data-t="none"></p></div>
 <label class="tick"><input type="checkbox" id="want"><span data-t="want"></span></label>
 <div><label for="msg" id="msgL"></label><textarea id="msg" name="message" rows="3" aria-describedby="err"></textarea></div>
@@ -40,6 +46,12 @@ $('footer').innerHTML=`<div class="wrap"><div id="kontaktai"><h2 data-t="cont"><
 <a href="https://www.instagram.com/autorokis/" target="_blank" rel="noopener">${icon('instagram')}<span>Instagram</span></a></div>
 <div class="open"><h3>${icon('clock')}<span data-t="hours"></span></h3><table><tbody id="hours"></tbody></table></div></div><div class="end"><a class="logo" href="index.html" translate="no">AutoRokis<small data-t="tag"></small></a><div class="more">${links()}</div><p class="fine" data-t="fine"></p></div></div>`;
 
+document.body.insertAdjacentHTML('beforeend',`<div class="dock"><a class="btn line" href="${tel}" data-t="call"></a><a class="btn" href="#forma" data-t="go"></a></div>`);
+// The phone's bottom buttons step aside where the same button or the form is on screen.
+const aside=()=>{const g=$('#go')?.getBoundingClientRect();const off=$('#forma').getBoundingClientRect().top<innerHeight-80||!!g&&g.top<innerHeight&&g.bottom>0;$('.dock').classList.toggle('off',off);$('.dock').inert=off};
+addEventListener('scroll',aside,{passive:true});addEventListener('resize',aside);
+if(!reminder)for(const b of all('.remind')){const s=b.closest('section');if(page==='home'){b.parentNode.classList.add('one');b.remove()}else s.remove()}
+
 // Screenshots of reviews, saved as photos/atsiliepimai/<name>. Add the file names here and they appear as cards.
 const shots=[];
 const order=['engine','brakes','suspension','wheels','exhaust','electrics','climate'];
@@ -47,7 +59,7 @@ const order=['engine','brakes','suspension','wheels','exhaust','electrics','clim
 const spot={engine:[1440,782],brakes:[1335,1128],suspension:[1262,948],wheels:[1335,1272],exhaust:[318,1096],electrics:[1625,925],climate:[900,690]};
 if($('#stage')){
  for(const k of order){const b=btn('',false,()=>pick(k),'tag');b.dataset.k=k;b.append(el('span'));b.firstChild.dataset.p=k;$('#tags').append(b)}
- $('#stage').innerHTML=`<div class="cam"><img src="photos/automobilis.jpg" width="2260" height="1698" fetchpriority="high" alt="">${order.map(k=>`<button type="button" class="dot" data-k="${k}" style="left:${spot[k][0]/22.6}%;top:${spot[k][1]/16.98}%"><i></i><span data-p="${k}"></span></button>`).join('')}</div>`;
+ $('#stage').innerHTML=`<div class="cam"><img src="photos/automobilis.jpg" srcset="photos/automobilis-800.jpg 800w,photos/automobilis-1400.jpg 1400w,photos/automobilis.jpg 2260w" sizes="(max-width:1279px) 102vw,max(62vw,1040px)" width="2260" height="1698" fetchpriority="high" alt="">${order.map(k=>`<button type="button" class="dot" data-k="${k}" style="left:${spot[k][0]/22.6}%;top:${spot[k][1]/16.98}%"><i></i><span data-p="${k}"></span></button>`).join('')}</div>`;
  // A tap anywhere on the car picks the nearest part, so nobody has to aim.
  $('#stage').onclick=e=>{let best=e.target.closest('.dot')?.dataset.k,d=1e9;if(!best)for(const n of all('.dot')){const r=n.getBoundingClientRect(),q=Math.hypot(e.clientX-r.x,e.clientY-r.y);if(q<d){d=q;best=n.dataset.k}}pick(best)};
 }
@@ -59,7 +71,8 @@ function show(){if(!$('#stage'))return;const p=T[L].p[part];
  count()}
 function count(){if($('#go')){const n=S.marks.length;$('#go').textContent=T[L].go+(n?` (${n})`:'')}
  for(const b of all('.tag,.dot'))b.classList.toggle('has',S.marks.some(m=>m.startsWith(b.dataset.k+':')))}
-function mark(id,on){S.marks=S.marks.filter(m=>m!==id);if(on)S.marks.push(id);save();list();count()}
+const fine=e=>{e.removeAttribute('aria-invalid');$('#err').textContent=''};
+function mark(id,on){S.marks=S.marks.filter(m=>m!==id);if(on){S.marks.push(id);if($('#msg').hasAttribute('aria-invalid'))fine($('#msg'))}save();list();count()}
 const name=id=>{const t=T[L],[a,b]=id.split(':');return id==='want'?t.want:id==='failed'?t.failed:id==='remind'?t.remind(long(parse(S.date))):b==='s'?t.s[a][0]:t.p[a][0]+': '+(/^I /.test(t.p[a][b])?t.p[a][b]:t.p[a][b][0].toLowerCase()+t.p[a][b].slice(1))};
 function list(){const t=T[L],some=S.marks.length>0;$('#msgL').textContent=some?t.more:t.msg;$('#msg').placeholder=some?t.moreP:t.msgP;$('#want').checked=S.marks.includes('want');$('#none').hidden=S.marks.length>0;
  $('#marks').replaceChildren(...S.marks.map(id=>{const li=el('li',name(id)),b=btn('×',null,()=>{mark(id,false);show()});b.setAttribute('aria-label',t.rm+': '+name(id));li.append(b);return li}))}
@@ -68,9 +81,9 @@ function remind(){if(!$('#date'))return;const t=T[L],v=$('#date').value,d=v&&par
  $('#when').textContent=ok?t.when(long(r)):'';$('#sms').textContent=ok?t.sms(long(d)).replace('..','.'):t.past;$('#remB').disabled=!ok}
 const toForm=()=>{$('#forma').scrollIntoView();$(S.marks.length?'#car':'#msg').focus({preventScroll:true})};
 function lang(l,focus){L=l;try{localStorage.lang=l}catch{}const t=T[l];document.documentElement.lang=l;document.title=page==='home'?'AutoRokis, '+t.tag:(page==='services'?t.servH:t.taH)+' | AutoRokis';
- if($('#serv'))$('#serv').replaceChildren(...Object.entries(t.s).map(([k,s])=>{const a=el('article');a.id=k;const box=el('div');const u=el('ul');u.append(...s.slice(1).map(x=>el('li',x)));box.append(el('h2',s[0]),u,btn(t.ask,null,()=>{mark(k+':s',true);toForm()},'text'));const i=el('img');i.width=1200;i.height=800;i.loading='lazy';i.src=`photos/${k}.jpg`;i.alt='';a.append(i,box);return a}));
- if($('#checks'))$('#checks').replaceChildren(...t.taL.map(g=>{const d=el('div'),u=el('ul');u.append(...g.slice(1).map(x=>el('li',x)));d.append(el('h3',g[0]),u);return d}));
- if($('#tiles'))$('#tiles').replaceChildren(...['ratai','stabdziai','tepalai','variklis','vaziuokle','apziura'].map(k=>{const a=el('a'),ta=k==='apziura';a.href=ta?'apziura.html':'paslaugos.html#'+k;const i=el('img');i.width=1200;i.height=800;i.loading='lazy';i.src=`photos/${k}.jpg`;i.alt='';a.append(i,el('h3',ta?t.taH:t.s[k][0]));return a}));
+ if($('#serv'))$('#serv').replaceChildren(...Object.entries(t.s).map(([k,s])=>{const a=el('article');a.id=k;const box=el('div');const b=btn(t.ask,null,()=>{mark(k+':s',true);toForm()},'text');b.setAttribute('aria-label',t.ask+': '+s[0]);box.append(el('h2',s[0]),el('p',s[1]),b);a.append(pic(k,'(max-width:820px) 100vw,590px'),box);return a}));
+ if($('#checks'))$('#checks').replaceChildren(...t.taL.map(g=>{const d=el('div'),u=el('ul');u.append(...g.slice(1).map(x=>el('li',x)));d.append(el('h2',g[0]),u);return d}));
+ if($('#tiles'))$('#tiles').replaceChildren(...['ratai','stabdziai','tepalai','variklis','vaziuokle','apziura'].map(k=>{const a=el('a'),ta=k==='apziura';a.href=ta?'apziura.html':'paslaugos.html#'+k;a.append(pic(k,k==='ratai'?'(max-width:820px) 100vw,800px':'(max-width:820px) 50vw,390px'),el('h3',ta?t.taH:t.s[k][0]));return a}));
  const pair=(id,list)=>{if($(id))$(id).replaceChildren(...list.map(([h,p])=>{const d=el(id==='#steps'?'li':'div');d.append(el('h3',h),el('p',p));return d}))};
  pair('#steps',t.steps);
  if($('#shots')){$('#shots').hidden=!shots.length;$('#shots').replaceChildren(...shots.map(f=>{const i=el('img');i.src='photos/atsiliepimai/'+f;i.alt=t.shot;i.loading='lazy';return i}));$('#revAll').href=map}
@@ -78,8 +91,8 @@ function lang(l,focus){L=l;try{localStorage.lang=l}catch{}const t=T[l];document.
  $('.langs').replaceChildren(...Object.keys(T).map(k=>btn(k.toUpperCase(),k===l,()=>lang(k,1))));if(focus)$('.langs [aria-pressed=true]').focus();
  const now=new Date(),off=holiday(now);
  $('#hours').replaceChildren(...H.map(([days,from,to,lunch],i)=>{const r=el('tr'),time=el('td',from?t.span(from,to):t.closed);if(lunch)time.append(el('small',t.lunch(...lunch)));if(days.includes(now.getDay())&&!off)r.className='today';r.append(el('td',t.days[i]),time);return r}));
- if($('#today')){const [,from,to]=H.find(h=>h[0].includes(now.getDay()));$('#today').textContent=off?t.todayHol:from?t.today+t.span(from,to):t.todayNo}
- $('#err').textContent='';$('#done').hidden=true;$('#f').hidden=false;show();list();count();how();remind()}
+ for(const e of all('.today-is')){const [,from,to]=H.find(h=>h[0].includes(now.getDay()));e.textContent=off?t.todayHol:from?t.today+t.span(from,to):t.todayNo}
+ $('#err').textContent='';$('#done').hidden=true;$('#f').hidden=false;show();list();count();how();remind();aside()}
 if($('#date')){const n=new Date(),d=new Date(n.getFullYear(),n.getMonth(),n.getDate()+75);$('#date').value=S.date||`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
  $('#date').oninput=()=>{if(S.marks.includes('remind'))mark('remind',false);remind()};$('#remB').onclick=()=>{S.date=$('#date').value;mark('remind',true);toForm()}}
 if($('#failB'))$('#failB').onclick=()=>{mark('failed',true);toForm()};
@@ -87,7 +100,7 @@ for(const b of all('.wantB'))b.onclick=()=>{mark('want',true);toForm()};
 $('#want').onchange=e=>mark('want',e.target.checked);
 $('#f').onsubmit=e=>{e.preventDefault();const t=T[L],v=i=>$(i).value.trim(),ok=()=>{for(const i of ['#msg','#car','#who','#reach'])$(i).removeAttribute('aria-invalid')},bad=(i,m)=>{ok();$('#err').textContent=m;$(i).setAttribute('aria-invalid','true');$(i).focus()},r=v('#reach');
  if(!S.marks.length&&!v('#msg'))return bad('#msg',t.e0);if(!v('#car'))return bad('#car',t.eC);if(!v('#who'))return bad('#who',t.e1);
- if(!/^[\d+()\s-]+$/.test(r)||r.replace(/\D/g,'').length<8)return bad('#reach',t.eN);
+ if(!/^[\d+()\s.\/-]+$/.test(r)||r.replace(/\D/g,'').length<8)return bad('#reach',t.eN);
  ok();$('#err').textContent='';const dl=el('dl');
  for(const [k,x] of [[t.car.replace('?',''),v('#car')],[t.who,v('#who')],[t.num,r],[t.how.replace('?',''),t.c[S.how][0]],[t.list,S.marks.map(name)],[S.marks.length?t.more.replace(/ \(.*/,''):t.msg,v('#msg')]])if(x&&x.length){const d=el('dd');for(const y of [].concat(x))d.append(el('div',y));dl.append(el('dt',k),d)}
  $('#done').replaceChildren(el('h3',t.ok),dl,el('p',t.okP),btn(t.again,null,()=>{S.marks=[];S.form={};save();$('#f').reset();$('#done').hidden=true;$('#f').hidden=false;list();show();$('#msg').focus()},'btn dark'));
@@ -95,7 +108,7 @@ $('#f').onsubmit=e=>{e.preventDefault();const t=T[L],v=i=>$(i).value.trim(),ok=(
 lang(L);
 // What was typed stays when the customer looks at another page.
 for(const k of ['msg','car','who','reach'])if(typeof S.form[k]==='string')$('#'+k).value=S.form[k];
-$('#f').oninput=e=>{if(['msg','car','who','reach'].includes(e.target.id)){S.form[e.target.id]=e.target.value;save()}};
+$('#f').oninput=e=>{if(e.target.hasAttribute('aria-invalid'))fine(e.target);if(['msg','car','who','reach'].includes(e.target.id)){S.form[e.target.id]=e.target.value;save()}};
 if($('#go'))$('#go').onclick=e=>{e.preventDefault();toForm()};
 if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView();
 }
